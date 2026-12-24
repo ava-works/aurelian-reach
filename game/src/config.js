@@ -1,6 +1,6 @@
 // Aurelian Reach — shared constants for the continent, camera and HUD.
 export const GAME_TITLE = "Aurelian Reach";
-export const GAME_TAGLINE = "Cross a living continent on foot, by cart and by skiff.";
+export const GAME_TAGLINE = "Cross a living continent — every road leads somewhere worth naming.";
 export const WORLD_SEED = 20261224;
 export const TILE = 32;
 export const WORLD_W = 252;
@@ -26,7 +26,7 @@ export const REGION_NAMES = [
 export const MODES = [
   { id: "explore", name: "Wayfarer", blurb: "Free-roam the continent, take quests, chart every region." },
   { id: "cartographer", name: "Cartographer", blurb: "Reveal the whole map and pin all 36 landmarks." },
-  { id: "treasure", name: "Treasure Hunt", blurb: "Race the clock to dig up 12 buried caches." },
+  { id: "treasure", name: "Relic Hunt", blurb: "Race the clock to dig up 12 buried relic caches." },
   { id: "nightwatch", name: "Night Watch", blurb: "Hold the lantern posts against waves of night creatures." },
 ];
 export const CONTROLS = [

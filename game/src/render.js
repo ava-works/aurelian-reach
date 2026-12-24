@@ -33,7 +33,7 @@ export function drawWorld(ctx, world, content, state, creatures, now) {
   const drawables = [];
   for (const town of world.towns) {
     for (const house of town.houses) drawables.push({ y: house.y, fn: () => drawHouse(ctx, house, cam) });
-    drawables.push({ y: town.y - 2, fn: () => drawTownSign(ctx, town, cam) });
+    drawables.push({ y: town.y - 2, fn: () => drawTownSign(ctx, town, world, cam) });
   }
   for (const lm of world.landmarks) drawables.push({ y: lm.y, fn: () => drawLandmark(ctx, lm, cam, now) });
   for (const npc of content.npcs) drawables.push({ y: npc.y, fn: () => drawPerson(ctx, npc.x, npc.y, npc.hue, cam, now + npc.phase, false) });
@@ -152,6 +152,20 @@ function drawRoutes(ctx, world, cam) {
   }
   ctx.setLineDash([]);
   ctx.lineWidth = 1;
+  // Named roads: each route is labelled for the town it leaves.
+  ctx.font = "bold 14px Georgia, serif";
+  ctx.textAlign = "center";
+  for (const route of world.routes) {
+    const mid = route.points[Math.floor(route.points.length / 2)];
+    const px = sx(cam, mid.x), py = sy(cam, mid.y);
+    if (px < -120 || py < -40 || px > VIEW_W + 120 || py > VIEW_H + 40) continue;
+    const label = `${world.towns[route.from].name} Road`;
+    const w = ctx.measureText(label).width + 16;
+    ctx.fillStyle = "rgba(43,30,18,0.78)";
+    roundRect(ctx, px - w / 2, py - 12, w, 22, 6); ctx.fill();
+    ctx.fillStyle = "#f4e6c2";
+    ctx.fillText(label, px, py + 4);
+  }
 }
 function drawHouse(ctx, house, cam) {
   const px = sx(cam, house.x), py = sy(cam, house.y);
@@ -173,17 +187,18 @@ function drawHouse(ctx, house, cam) {
   ctx.fillRect(px - w / 2 + 6, py - h + 8, 7, 8);
   ctx.fillRect(px + w / 2 - 13, py - h + 8, 7, 8);
 }
-function drawTownSign(ctx, town, cam) {
+function drawTownSign(ctx, town, world, cam) {
   const px = sx(cam, town.x), py = sy(cam, town.y - town.size * 0.62);
-  if (px < -160 || py < -60 || px > VIEW_W + 160 || py > VIEW_H + 60) return;
-  ctx.font = "bold 17px Georgia, serif";
+  if (px < -200 || py < -60 || px > VIEW_W + 200 || py > VIEW_H + 60) return;
+  const label = `${town.name} · ${world.regions[town.region].name}`;
+  ctx.font = "bold 18px Georgia, serif";
   ctx.textAlign = "center";
-  const w = ctx.measureText(town.name).width + 22;
-  ctx.fillStyle = "rgba(43,30,18,0.82)";
-  roundRect(ctx, px - w / 2, py - 15, w, 26, 7); ctx.fill();
-  ctx.strokeStyle = "#d8b36a"; ctx.stroke();
+  const w = ctx.measureText(label).width + 24;
+  ctx.fillStyle = "rgba(43,30,18,0.88)";
+  roundRect(ctx, px - w / 2, py - 16, w, 28, 7); ctx.fill();
+  ctx.strokeStyle = "#d8b36a"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
   ctx.fillStyle = "#ffe9b8";
-  ctx.fillText(town.name, px, py + 3);
+  ctx.fillText(label, px, py + 4);
 }
 function drawLandmark(ctx, lm, cam, now) {
   const px = sx(cam, lm.x), py = sy(cam, lm.y);
@@ -262,7 +277,13 @@ function drawBoat(ctx, px, py, scale) {
 }
 function drawPerson(ctx, wx, wy, hue, cam, now, isPlayer) {
   const px = sx(cam, wx), py = sy(cam, wy);
-  if (px < -40 || py < -60 || px > VIEW_W + 40 || py > VIEW_H + 40) return;
+  if (px < -60 || py < -90 || px > VIEW_W + 60 || py > VIEW_H + 60) return;
+  if (isPlayer) {
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(1.45, 1.45);
+    ctx.translate(-px, -py);
+  }
   const bob = Math.sin(now * 7) * 1.6;
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath(); ctx.ellipse(px, py + 3, 10, 4, 0, 0, 7); ctx.fill();
@@ -273,9 +294,12 @@ function drawPerson(ctx, wx, wy, hue, cam, now, isPlayer) {
   ctx.fillStyle = isPlayer ? "#d8b36a" : "#4a3826";
   ctx.beginPath(); ctx.arc(px, py - 43 + bob * 0.4, 10, Math.PI, 0); ctx.fill();
   if (isPlayer) {
+    ctx.strokeStyle = "#20180f"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(px, py - 20, 22, 0, 7); ctx.stroke();
     ctx.strokeStyle = "#ffe9a3"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(px, py - 20, 21, 0, 7); ctx.stroke();
     ctx.lineWidth = 1;
+    ctx.restore();
   }
 }
 function drawCreature(ctx, c, cam, now) {
@@ -364,11 +388,11 @@ function drawWeather(ctx, state, now) {
 function drawLanternGlow(ctx, state, world, cam) {
   const p = state.player;
   const px = sx(cam, p.x), py = sy(cam, p.y) - 14;
-  const grad = ctx.createRadialGradient(px, py, 10, px, py, 190);
-  grad.addColorStop(0, "rgba(255,214,120,0.34)");
+  const grad = ctx.createRadialGradient(px, py, 10, px, py, 300);
+  grad.addColorStop(0, "rgba(255,214,120,0.42)");
   grad.addColorStop(1, "rgba(255,214,120,0)");
   ctx.fillStyle = grad;
-  ctx.fillRect(px - 190, py - 190, 380, 380);
+  ctx.fillRect(px - 300, py - 300, 600, 600);
   for (const town of world.towns) {
     const tx = sx(cam, town.x), ty = sy(cam, town.y);
     if (tx < -160 || ty < -160 || tx > VIEW_W + 160 || ty > VIEW_H + 160) continue;
@@ -398,25 +422,42 @@ function panel(ctx, x, y, w, h, title) {
     ctx.fillText(title, x + 14, y + 24);
   }
 }
+function questHeadline(quest, content) {
+  const item = content.items[quest.item];
+  const lines = {
+    deliver: `Deliver the ${item.name} to ${quest.target.label}`,
+    gather: `Gather ${quest.need} ${item.name} at ${quest.target.label}`,
+    hunt: `Drive off ${quest.need} creatures at ${quest.target.label}`,
+    visit: `Reach ${quest.target.label}`,
+    chart: `Chart ${quest.target.label}`,
+    escort: `Escort the traveller to ${quest.target.label}`,
+    light: `Relight the beacon at ${quest.target.label}`,
+    recover: `Recover the ${item.name} at ${quest.target.label}`,
+  };
+  return lines[quest.kind] || quest.title;
+}
 export function drawHud(ctx, world, content, state, counts) {
   const p = state.player;
-  // Quest tracker, top-left
-  panel(ctx, 14, 14, 352, state.activeQuest ? 118 : 92, "QUEST");
-  ctx.font = "15px Georgia, serif"; ctx.fillStyle = "#f4e6c2"; ctx.textAlign = "left";
+  // Quest tracker, top-left: one bold verb-and-place line first.
+  panel(ctx, 14, 14, 392, state.activeQuest ? 108 : 92, "QUEST");
+  ctx.textAlign = "left";
   if (state.activeQuest) {
     const q = state.activeQuest;
-    ctx.fillText(q.title, 28, 58);
-    wrapText(ctx, q.detail, 28, 80, 326, 19, 2);
+    ctx.font = "bold 19px Georgia, serif"; ctx.fillStyle = "#fff3cf";
+    ctx.fillText(questHeadline(q, content), 28, 60);
+    ctx.font = "15px Georgia, serif"; ctx.fillStyle = "#f4e6c2";
+    wrapText(ctx, q.detail, 28, 84, 366, 19, 1);
     ctx.fillStyle = "#a8e6a1";
-    ctx.fillText(`Progress ${q.progress}/${q.need} · reward ${q.reward} gold`, 28, 122);
+    ctx.fillText(`Progress ${q.progress}/${q.need} · reward ${q.reward} gold`, 28, 108);
   } else {
+    ctx.font = "16px Georgia, serif"; ctx.fillStyle = "#f4e6c2";
     ctx.fillText("Talk to a townsfolk (E) for work,", 28, 58);
-    ctx.fillText("or follow the roads to a landmark.", 28, 80);
+    ctx.fillText("or follow the roads to a landmark.", 28, 82);
   }
   // Objective + clock under tracker
-  panel(ctx, 14, state.activeQuest ? 142 : 116, 352, 44, null);
-  ctx.font = "14px Georgia, serif"; ctx.fillStyle = "#ffe9b8";
-  ctx.fillText(`${modeObjective(state)} · ${dayPhase(state)}${state.weather === "rain" ? " · rain" : ""}`, 28, (state.activeQuest ? 142 : 116) + 28);
+  panel(ctx, 14, state.activeQuest ? 132 : 116, 392, 46, null);
+  ctx.font = "bold 15px Georgia, serif"; ctx.fillStyle = "#ffe9b8";
+  ctx.fillText(`${modeObjective(state)} · ${dayPhase(state)}${state.weather === "rain" ? " · rain" : ""}`, 28, (state.activeQuest ? 132 : 116) + 29);
   drawMinimap(ctx, world, state);
   // Bottom-left bars
   panel(ctx, 14, VIEW_H - 124, 300, 82, null);
@@ -442,7 +483,7 @@ export function drawHud(ctx, world, content, state, counts) {
   ctx.fillRect(0, VIEW_H - 26, VIEW_W, 26);
   ctx.font = "bold 15px Georgia, serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe9b8";
   ctx.fillText(
-    `${GAME_TITLE} — ${counts.regions} regions · ${counts.towns} towns · ${counts.landmarks} landmarks · ${counts.quests} quests · ${counts.npcs} townsfolk · ${counts.items} items · ${counts.species} creature kinds · ${counts.modes} modes`,
+    `${GAME_TITLE} — ${counts.regions} regions · ${counts.towns} towns · ${counts.routes} routes · ${counts.landmarks} landmarks · ${counts.quests} quests · ${counts.npcs} townsfolk · ${counts.items} items · ${counts.species} creature kinds · ${counts.modes} modes`,
     VIEW_W / 2, VIEW_H - 8);
   if (state.messageTimer > 0) {
     ctx.font = "bold 19px Georgia, serif"; ctx.textAlign = "center";
@@ -483,43 +524,47 @@ function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
   if (line && lines < maxLines) ctx.fillText(line, x, y + lines * lineH);
 }
 export function drawMinimap(ctx, world, state) {
-  const w = 252, h = 168, x = VIEW_W - w - 14, y = 14;
-  panel(ctx, x - 6, y - 6, w + 12, h + 34, null);
+  const w = 302, h = 202, x = VIEW_W - w - 14, y = 14;
+  const k = w / WORLD_W;
+  panel(ctx, x - 6, y - 6, w + 12, h + 36, null);
   for (let ty = 0; ty < WORLD_H; ty += 2) {
     for (let tx = 0; tx < WORLD_W; tx += 2) {
       const t = world.tiles[ty * WORLD_W + tx];
       ctx.fillStyle = t.water ? "#2f6d94" : (BIOME_COLORS[t.biome] || BIOME_COLORS.meadow).ground;
-      ctx.fillRect(x + tx, y + ty, 2, 2);
+      ctx.fillRect(x + tx * k, y + ty * k, 2 * k + 1, 2 * k + 1);
     }
   }
-  ctx.strokeStyle = "rgba(226,198,142,0.8)"; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "rgba(240,214,160,0.95)"; ctx.lineWidth = 2;
   for (const route of world.routes) {
     ctx.beginPath();
     route.points.forEach((p, i) => {
-      if (i === 0) ctx.moveTo(x + p.x, y + p.y); else ctx.lineTo(x + p.x, y + p.y);
+      if (i === 0) ctx.moveTo(x + p.x * k, y + p.y * k); else ctx.lineTo(x + p.x * k, y + p.y * k);
     });
     ctx.stroke();
   }
   ctx.lineWidth = 1;
   for (const town of world.towns) {
+    ctx.fillStyle = "#20180f";
+    ctx.fillRect(x + town.x * k - 3.5, y + town.y * k - 3.5, 7, 7);
     ctx.fillStyle = "#ffe9b8";
-    ctx.fillRect(x + town.x - 2, y + town.y - 2, 5, 5);
+    ctx.fillRect(x + town.x * k - 2.5, y + town.y * k - 2.5, 5, 5);
   }
   for (const lm of world.landmarks) {
     ctx.fillStyle = lm.found ? "#a8e6a1" : "#ffd65a";
-    ctx.beginPath(); ctx.arc(x + lm.x, y + lm.y, 2.4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + lm.x * k, y + lm.y * k, 3, 0, 7); ctx.fill();
   }
   if (state.activeQuest) {
     ctx.fillStyle = "#ff5a4a";
-    ctx.beginPath(); ctx.arc(x + state.activeQuest.target.x, y + state.activeQuest.target.y, 4.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + state.activeQuest.target.x * k, y + state.activeQuest.target.y * k, 5.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.lineWidth = 1;
   }
   const p = state.player;
   ctx.fillStyle = "#ffffff";
-  ctx.beginPath(); ctx.arc(x + p.x, y + p.y, 4, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#20180f"; ctx.stroke();
-  ctx.font = "bold 13px Georgia, serif"; ctx.textAlign = "left"; ctx.fillStyle = "#ffe9b8";
+  ctx.beginPath(); ctx.arc(x + p.x * k, y + p.y * k, 5, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#20180f"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.font = "bold 15px Georgia, serif"; ctx.textAlign = "left"; ctx.fillStyle = "#ffe9b8";
   const region = world.regions[tileAt(world, p.x, p.y)?.region ?? 0];
-  ctx.fillText(`${region.name} · M map`, x, y + h + 20);
+  ctx.fillText(`${region.name} · M map`, x, y + h + 22);
 }
 export function drawMapPanel(ctx, world, state) {
   ctx.fillStyle = "rgba(12,10,8,0.86)"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -562,16 +607,18 @@ export function drawMapPanel(ctx, world, state) {
   }
   if (state.activeQuest) {
     const q = state.activeQuest;
-    ctx.strokeStyle = "#ff5a4a"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(sxm(q.target.x), sym(q.target.y), 11, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(sxm(q.target.x), sym(q.target.y), 12, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "#ff5a4a"; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.arc(sxm(q.target.x), sym(q.target.y), 12, 0, 7); ctx.stroke();
     ctx.lineWidth = 1;
-    ctx.font = "bold 15px Georgia, serif"; ctx.fillStyle = "#ffb3a3";
+    ctx.font = "bold 16px Georgia, serif"; ctx.fillStyle = "#ffb3a3";
     ctx.fillText("QUEST: " + q.target.label, sxm(q.target.x), sym(q.target.y) - 18);
   }
   const p = state.player;
   ctx.fillStyle = "#ffffff";
-  ctx.beginPath(); ctx.arc(sxm(p.x), sym(p.y), 6, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#20180f"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(sxm(p.x), sym(p.y), 7.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#20180f"; ctx.lineWidth = 2.6; ctx.stroke(); ctx.lineWidth = 1;
   ctx.font = "14px Georgia, serif"; ctx.textAlign = "left"; ctx.fillStyle = "#f4e6c2";
   ctx.fillText("Gold dots: landmarks · pale squares: towns · red ring: quest target · white: you · Esc closes", 130, VIEW_H - 88);
 }
@@ -608,8 +655,8 @@ export function drawDialogue(ctx, world, content, state) {
   const npc = state.dialogueNpc;
   if (!npc) return;
   panel(ctx, 240, VIEW_H - 250, 800, 150, `${npc.name} · ${npc.role} of ${world.towns[npc.town].name}`);
-  ctx.font = "17px Georgia, serif"; ctx.textAlign = "left"; ctx.fillStyle = "#f4e6c2";
-  wrapText(ctx, `"${npc.line}"`, 268, VIEW_H - 196, 740, 24, 2);
+  ctx.font = "19px Georgia, serif"; ctx.textAlign = "left"; ctx.fillStyle = "#f4e6c2";
+  wrapText(ctx, `"${npc.line}"`, 268, VIEW_H - 196, 740, 26, 2);
   const quest = content.quests.find((q) => q.giver === npc.id && q.state !== "done");
   ctx.fillStyle = "#ffd65a";
   if (quest) {

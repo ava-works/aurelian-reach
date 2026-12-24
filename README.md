@@ -4,13 +4,14 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/ava-works/aurelian-reach/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/ava-works/aurelian-reach/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
-Cross a living continent on foot, by cart and by skiff. Aurelian Reach is
+Cross a living continent — every road leads somewhere worth naming.
+Aurelian Reach is
 an original open-world browser game: one seeded continent of **12 named
 regions** and **8 biomes**, **18 towns** joined by **21 roads** with
 bridges, **36 landmarks** of 12 kinds (lighthouses, windmills, stone
 circles, harbors, lantern posts...), **48 quests** of 8 kinds given by
 **96 townsfolk** in 12 roles, **72 items**, **24 creature kinds**, a day/
-night cycle, weather, and **4 modes**: Wayfarer, Cartographer, Treasure
+night cycle, weather, and **4 modes**: Wayfarer, Cartographer, Relic
 Hunt and Night Watch. Every count is generated from the seed and verified
 in Node; the map, minimap and quest tracker always match the world.
 

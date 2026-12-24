@@ -382,10 +382,24 @@ function stageShot(name) {
   firstQuest.state = "active";
   state.activeQuest = firstQuest;
   if (name === "cover") {
-    state.player.x = town.x + 4.5;
-    state.player.y = town.y + 3.5;
+    // One frame, whole game: town roofs behind, the named road running
+    // diagonally to a watchtower landmark, quest beam on the landmark,
+    // tracker + minimap proving task and map.
+    const tower = world.landmarks
+      .filter((l) => l.kind === "watchtower")
+      .sort((a, b) => dist2(town.x, town.y, a.x, a.y) - dist2(town.x, town.y, b.x, b.y))[0];
+    const towerQuest = content.quests.find((q) => q.landmark === tower.id && q.kind === "visit")
+      || content.quests.find((q) => q.landmark === tower.id);
+    if (towerQuest) {
+      firstQuest.state = "available";
+      towerQuest.state = "active";
+      state.activeQuest = towerQuest;
+    }
+    state.player.x = town.x + (tower.x - town.x) * 0.42;
+    state.player.y = town.y + (tower.y - town.y) * 0.42 + 1.5;
+    state.player.facing = tower.x >= town.x ? 1 : -1;
     state.time = DAY_LENGTH * 0.34;
-    say(state, `Welcome to ${town.name} — the road west calls.`);
+    say(state, `${town.name} behind you — ${tower.name} ahead.`);
   } else if (name === "map") {
     state.player.x = town.x + 3;
     state.player.y = town.y + 3;
@@ -393,21 +407,28 @@ function stageShot(name) {
     for (const lm of world.landmarks.slice(0, 9)) lm.found = true;
     state.landmarksFound = 9;
   } else if (name === "town") {
-    const giver = content.npcs[firstQuest.giver];
+    // A different town and biome from the cover, close on the giver.
+    const farTown = world.towns[world.towns.length - 3];
+    const farQuest = content.quests.find((q) => q.giverTown === farTown.id) || firstQuest;
+    const giver = content.npcs[farQuest.giver];
+    firstQuest.state = "available";
+    farQuest.state = "active";
+    state.activeQuest = farQuest;
     state.player.x = giver.x + 1.6;
     state.player.y = giver.y + 1.2;
     state.panel = "dialogue";
     state.dialogueNpc = giver;
     state.time = DAY_LENGTH * 0.4;
   } else if (name === "night") {
+    // Dusk, not full night: cart, lantern, road and landmark all read.
     const post = world.landmarks.find((l) => l.kind === "lantern post") || world.landmarks[0];
     state.player.x = post.x + 3.5;
     state.player.y = post.y + 3;
     state.player.vehicle = "cart";
-    state.time = DAY_LENGTH * 0.8;
+    state.time = DAY_LENGTH * 0.63;
     post.found = true;
     state.landmarksFound = 4;
-    say(state, "Night falls. The lantern posts keep the road kind.");
+    say(state, "Dusk on the road. The lantern posts keep it kind.");
   }
   const here = tileAt(world, state.player.x, state.player.y);
   if (here && !world.regions[here.region].discovered) {
